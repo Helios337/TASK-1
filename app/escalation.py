@@ -66,6 +66,14 @@ FRUSTRATION = [
     r"\bkeep (asking|telling) me\b",
 ]
 
+OUT_OF_SCOPE = [
+    r"\bsponsor(ship|ed|ing)?\b",
+    r"\bpartnership\b",
+    r"\bpress (inquiry|request|office|release)\b",
+    r"\bhiring\b",
+    r"\brecruit(ment|ing|er)\b",
+]
+
 AMOUNT = re.compile(r"\$\s?(\d[\d,]*(?:\.\d{2})?)")
 REFUND_WORDS = re.compile(r"\b(refund|money back|reimburse|compensat)", re.IGNORECASE)
 ORDER_WORDS = re.compile(r"\b(order|package|parcel|delivery|shipping|tracking)\b", re.IGNORECASE)
@@ -119,6 +127,14 @@ def check(text: str) -> dict | None:
             "detail": "Customer signalled repeated failure or strong frustration.",
             "priority": "high",
             "category": _guess_category(lowered),
+        }
+
+    if _match(OUT_OF_SCOPE, lowered):
+        return {
+            "reason": "Out-of-scope request",
+            "detail": "Customer asked for something outside customer support.",
+            "priority": "normal",
+            "category": "other",
         }
 
     refund_hit = REFUND_WORDS.search(lowered)

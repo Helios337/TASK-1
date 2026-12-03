@@ -1,6 +1,7 @@
 from app.db import create_customer
 from app.tools import (
     create_ticket,
+    dispatch,
     escalate,
     get_ticket,
     list_tickets,
@@ -89,6 +90,12 @@ def test_search_policy_finds_refund_rules(conn):
 
 def test_search_policy_returns_empty_for_unknown_topic(conn):
     assert search_policy(conn, "zebra sponsorship")["results"] == []
+
+
+def test_dispatch_routes_customer_less_tools(conn, customer):
+    result = dispatch(customer["id"], "search_policy", {"query": "return policy"})
+    assert result["results"]
+    assert dispatch(customer["id"], "lookup_order", {"order_id": "LMN-10428"})["order"]["order_id"] == "LMN-10428"
 
 
 def test_lookup_order_by_id(conn, customer):

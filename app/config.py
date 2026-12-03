@@ -16,6 +16,13 @@ OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "")
 OPENROUTER_BASE_URL = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
 MODEL = os.getenv("OPENROUTER_MODEL", "openai/gpt-4o-mini")
 
+
+def has_api_key() -> bool:
+    """Reject empty values and the placeholder that ships in .env.example."""
+    key = OPENROUTER_API_KEY.strip()
+    return len(key) >= 40 and "your-key-here" not in key
+
+
 SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-change-me")
 ADMIN_USER = os.getenv("ADMIN_USER", "admin")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "admin")

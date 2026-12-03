@@ -27,8 +27,8 @@ EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     db.init_db()
-    if not config.OPENROUTER_API_KEY:
-        logger.warning("OPENROUTER_API_KEY is not set. Chat will return a configuration error.")
+    if not config.has_api_key():
+        logger.warning("No usable OpenRouter key. Chat will return a configuration error.")
     yield
 
 
@@ -209,7 +209,7 @@ async def chat(request: Request, body: ChatIn):
         raise HTTPException(status_code=400, detail="Message is too long")
 
     async def event_stream():
-        if not config.OPENROUTER_API_KEY:
+        if not config.has_api_key():
             yield sse(
                 {
                     "type": "error",
@@ -339,4 +339,4 @@ def admin_ticket(request: Request, ticket_id: str, _user: str = Depends(admin_au
 
 @app.get("/healthz")
 def healthz():
-    return {"ok": True, "model": config.MODEL, "configured": bool(config.OPENROUTER_API_KEY)}
+    return {"ok": True, "model": config.MODEL, "configured": config.has_api_key()}

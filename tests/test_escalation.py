@@ -48,6 +48,12 @@ def test_frustration_signal_escalates():
     assert decision["reason"] == "Customer is clearly frustrated"
 
 
+def test_out_of_scope_request_escalates():
+    decision = escalation.check("Can you sponsor our hiking club this season?")
+    assert decision is not None
+    assert decision["reason"] == "Out-of-scope request"
+
+
 def test_handoff_summary_contains_context():
     messages = [
         {"role": "assistant", "content": "Can you share the order ID?"},

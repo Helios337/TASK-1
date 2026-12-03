@@ -21,6 +21,12 @@ confused model cannot read another customer's ticket or write junk statuses."""
 # Escalation has its own tool so a handoff always gets a summary.
 MUTABLE_STATUSES = [status for status in STATUSES if status != "escalated"]
 
+SEARCH_STOPWORDS = {
+    "what", "your", "you", "the", "and", "for", "with", "have", "does", "how",
+    "can", "are", "was", "were", "this", "that", "from", "about", "tell", "please",
+    "policy", "item", "items", "want", "need", "would", "could", "should", "there",
+}
+
 TOOL_SCHEMAS = [
     {
         "type": "function",
@@ -242,10 +248,14 @@ def update_ticket(
 
 
 def search_policy(conn: sqlite3.Connection, query: str) -> dict:
-    words = re.findall(r"[a-zA-Z]{3,}", query)
+    words = [
+        word.lower()
+        for word in re.findall(r"[a-zA-Z]{3,}", query)
+        if word.lower() not in SEARCH_STOPWORDS
+    ]
     if not words:
         return {"results": []}
-    match = " OR ".join(words[:8])
+    match = " OR ".join(dict.fromkeys(words[:6]))
     try:
         rows = conn.execute(
             "SELECT p.slug, p.title, p.body FROM policies_fts f"
@@ -372,9 +382,12 @@ def dispatch(customer_id: int, name: str, args: dict) -> dict:
 
     allowed = set(inspect.signature(function).parameters) - {"conn", "customer_id"}
     clean_args = {key: value for key, value in (args or {}).items() if key in allowed}
+    accepts_customer = "customer_id" in inspect.signature(function).parameters
     try:
         with db() as conn:
-            return function(conn, customer_id, **clean_args)
+            if accepts_customer:
+                return function(conn, customer_id, **clean_args)
+            return function(conn, **clean_args)
     except Exception as error:  # tool errors go back to the model, never crash the chat
         return {"error": f"{type(error).__name__}: {error}"}
 

@@ -101,6 +101,7 @@ These run before the model, so behaviour is deterministic and unit tested.
 | Abusive language | high |
 | Clear frustration signals, for example "third time" or "this is ridiculous" | high |
 | Refund at or above $150, which needs supervisor approval | high |
+| Sponsorship, partnership, press or hiring request, which is outside support | high |
 
 The model can also call `escalate` for anything outside policy, or after two failed attempts.
 Escalation is idempotent: a second escalation appends a note instead of overwriting the original summary.
@@ -124,7 +125,7 @@ TASK-1/
     security.py      signed session cookie
     templates/       Jinja pages for login, chat, admin, ticket
     static/          CSS and chat client (SSE, voice, feedback)
-  tests/             30 tests: tools, rules, agent loop, API
+  tests/             32 tests: tools, rules, agent loop, API
   colab/             one click Colab notebook with a Cloudflare quick tunnel
 ```
 
