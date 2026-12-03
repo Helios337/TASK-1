@@ -3,6 +3,14 @@
 An end to end support agent for a fictional outdoor store, Lumen Outfitters.
 A customer chats with Ava, who answers from a real policy handbook, opens and maintains tickets, and hands over to a human with a written summary when it should.
 
+## Screenshots
+
+| Customer chat | Agent desk |
+| --- | --- |
+| ![Chat with Ava](docs/chat.png) | ![Support queue](docs/admin.png) |
+
+![Escalated ticket with a handoff summary](docs/ticket.png)
+
 ## What is in here
 
 | Requirement | Where it lives |
