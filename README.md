@@ -11,6 +11,8 @@ A customer chats with Ava, who answers from a real policy handbook, opens and ma
 
 ![Escalated ticket with a handoff summary](docs/ticket.png)
 
+![Chat with Ava on a phone](docs/chat-mobile.png)
+
 ## What is in here
 
 | Requirement | Where it lives |

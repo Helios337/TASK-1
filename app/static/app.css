@@ -308,7 +308,7 @@ p { margin: 0; }
 }
 
 .msg { display: flex; max-width: 82%; }
-.msg.agent { align-self: flex-start; }
+.msg.agent { align-self: flex-start; flex-direction: column; align-items: flex-start; }
 .msg.user { align-self: flex-end; }
 
 .bubble {
