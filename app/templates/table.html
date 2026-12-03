@@ -1,0 +1,31 @@
+{% if rows %}
+<table class="tickets-table">
+  <thead>
+    <tr>
+      <th>Ticket</th>
+      <th>Customer</th>
+      <th>Category</th>
+      <th>Priority</th>
+      <th>Status</th>
+      <th>Updated</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr class="{% if row.status == 'escalated' %}row-escalated{% endif %}">
+      <td>
+        <a class="ticket-link" href="/admin/tickets/{{ row.id }}">{{ row.id }}</a>
+        <span class="cell-title">{{ row.title }}</span>
+      </td>
+      <td class="cell-email">{{ row.customer_email }}</td>
+      <td>{{ row.category|label }}</td>
+      <td><span class="prio prio-{{ row.priority }}">{{ row.priority|label }}</span></td>
+      <td><span class="badge badge-{{ row.status }}">{{ row.status|label }}</span></td>
+      <td class="cell-time">{{ row.updated_at|dt }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">No tickets match this filter.</p>
+{% endif %}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ ticket.id }} - Agent desk{% endblock %}
+{% block content %}
+<a class="back-link" href="/admin">&larr; Back to queue</a>
+
+<div class="ticket-head">
+  <div>
+    <p class="eyebrow">{{ ticket.id }}</p>
+    <h1>{{ ticket.title }}</h1>
+    <div class="badge-row">
+      <span class="badge badge-{{ ticket.status }}">{{ ticket.status|label }}</span>
+      <span class="prio prio-{{ ticket.priority }}">{{ ticket.priority|label }} priority</span>
+      <span class="pill">{{ ticket.category|label }}</span>
+    </div>
+  </div>
+  <div class="ticket-meta">
+    <p><span class="meta-label">Customer</span><br>{{ ticket.customer_name or 'Unknown' }}<br><span class="muted small">{{ ticket.customer_email }}</span></p>
+    <p><span class="meta-label">Opened</span><br>{{ ticket.created_at|dt }}</p>
+    <p><span class="meta-label">Updated</span><br>{{ ticket.updated_at|dt }}</p>
+  </div>
+</div>
+
+{% if ticket.handoff_summary %}
+<section class="handoff">
+  <h2>Handoff summary</h2>
+  <p>{{ ticket.handoff_summary }}</p>
+  <p class="muted small">Escalated {{ ticket.escalated_at|dt }}</p>
+</section>
+{% endif %}
+
+<div class="detail-grid">
+  <section class="card detail-card">
+    <h2>Description</h2>
+    <p class="body-text">{{ ticket.description }}</p>
+
+    <h2 class="section-gap">Ticket history</h2>
+    <ol class="timeline">
+      {% for event in events %}
+      <li>
+        <span class="event-kind">{{ event.kind|label }}</span>
+        <div>
+          <p>{{ event.body }}</p>
+          <p class="muted small">{{ event.actor }} &middot; {{ event.created_at|dt }}</p>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+
+  <section class="card detail-card">
+    <h2>Conversation</h2>
+    {% if messages %}
+    <div class="transcript">
+      {% for message in messages %}
+      <div class="t-row t-{{ message.role }}">
+        <span class="t-who">{{ 'Customer' if message.role == 'user' else 'Ava' }}</span>
+        <p>{{ message.content }}</p>
+        <span class="t-time">{{ message.created_at|dt }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="muted small">No messages recorded for this customer.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

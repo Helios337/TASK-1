@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Agent desk - Lumen support{% endblock %}
+{% block content %}
+<div class="admin-head">
+  <div>
+    <p class="eyebrow">Agent desk</p>
+    <h1>Support queue</h1>
+  </div>
+  <div class="stats">
+    <div class="stat">
+      <span class="stat-label">Open</span>
+      <strong>{{ counts.get('open', 0) + counts.get('in_progress', 0) + counts.get('waiting_on_customer', 0) }}</strong>
+    </div>
+    <div class="stat stat-alert">
+      <span class="stat-label">Escalated</span>
+      <strong>{{ escalations }}</strong>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Resolved</span>
+      <strong>{{ counts.get('resolved', 0) + counts.get('closed', 0) }}</strong>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Total</span>
+      <strong>{{ total }}</strong>
+    </div>
+  </div>
+</div>
+
+<form class="filters" method="get" action="/admin">
+  <input type="search" name="q" value="{{ filters.q }}" placeholder="Search ticket, email or title">
+  <select name="status">
+    <option value="">Any status</option>
+    {% for status in statuses %}
+    <option value="{{ status }}" {% if filters.status == status %}selected{% endif %}>{{ status|label }}</option>
+    {% endfor %}
+  </select>
+  <select name="category">
+    <option value="">Any category</option>
+    {% for category in categories %}
+    <option value="{{ category }}" {% if filters.category == category %}selected{% endif %}>{{ category|label }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="btn">Filter</button>
+  {% if filters.q or filters.status or filters.category %}
+  <a href="/admin" class="link-btn">Reset</a>
+  {% endif %}
+</form>
+
+<div class="card table-card">
+  <div id="table-wrap">
+    {% include "table.html" %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const wrap = document.getElementById('table-wrap');
+  setInterval(async () => {
+    if (document.hidden) return;
+    try {
+      const response = await fetch('/admin/table' + window.location.search, {headers: {'Accept': 'text/html'}});
+      if (response.ok) wrap.innerHTML = await response.text();
+    } catch (error) { /* keep the last good table */ }
+  }, 8000);
+</script>
+{% endblock %}

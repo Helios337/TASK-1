@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Sign in - Lumen Outfitters Support{% endblock %}
+{% block body_class %}login-body{% endblock %}
+{% block content %}
+<div class="login-wrap">
+  <div class="login-card">
+    <div class="login-mark">L</div>
+    <h1>Talk to Lumen support</h1>
+    <p class="muted">{{ business.BUSINESS_TAGLINE }} Tell us who you are and Ava will pick it up from there.</p>
+    <form method="post" action="/api/session" class="stack">
+      <label class="field">
+        <span>Email</span>
+        <input type="email" name="email" value="{{ email or '' }}" placeholder="you@example.com" required autofocus>
+      </label>
+      <label class="field">
+        <span>Name <em>optional</em></span>
+        <input type="text" name="name" placeholder="Ada">
+      </label>
+      {% if error %}<p class="form-error">{{ error }}</p>{% endif %}
+      <button type="submit" class="btn btn-primary btn-block">Start chat</button>
+    </form>
+    <p class="hint">Demo account: <code>demo@lumen.shop</code> has orders and tickets on file.</p>
+  </div>
+</div>
+{% endblock %}

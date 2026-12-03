@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Lumen Outfitters Support{% endblock %}</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f6b4f'/><text x='50' y='68' font-size='54' font-family='Georgia' fill='white' text-anchor='middle'>L</text></svg>">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <header class="topbar">
+    <a class="brand" href="/"><span class="brand-mark">L</span> Lumen <span class="brand-sub">support</span></a>
+    <nav class="topnav">
+      {% if customer %}
+        <span class="who">{{ customer.email }}</span>
+        <form method="post" action="/api/logout" class="inline">
+          <button type="submit" class="link-btn">Sign out</button>
+        </form>
+      {% endif %}
+      <a class="topnav-link" href="/admin">Agent desk</a>
+    </nav>
+  </header>
+  <main class="shell">
+    {% block content %}{% endblock %}
+  </main>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

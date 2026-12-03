@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Chat with Lumen support{% endblock %}
+{% block content %}
+<div class="chat-layout">
+  <section class="card chat-card">
+    <div class="chat-head">
+      <div class="avatar" aria-hidden="true">A</div>
+      <div class="chat-id">
+        <h1>Ava</h1>
+        <p><span class="live-dot"></span> Lumen support, replies instantly</p>
+      </div>
+      <button type="button" id="voice-toggle" class="icon-btn" title="Read replies aloud" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18 6a8.5 8.5 0 0 1 0 12"/></svg>
+      </button>
+    </div>
+
+    <div id="log" class="log" aria-live="polite">
+      <div class="msg agent">
+        <div class="bubble">Hi {{ customer.name or 'there' }}, I'm Ava. I can track orders, sort out returns and refunds, and get a ticket moving. What do you need today?</div>
+      </div>
+    </div>
+
+    <form id="chat-form" class="composer" autocomplete="off">
+      <button type="button" id="mic" class="icon-btn" title="Speak instead of typing" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
+      </button>
+      <textarea id="input" rows="1" placeholder="Message Lumen support..." maxlength="4000"></textarea>
+      <button type="submit" id="send" class="btn btn-primary">Send</button>
+    </form>
+    <p class="disclaimer">Ava is an AI assistant. Ask for a human at any time and a specialist will take over.</p>
+  </section>
+
+  <aside class="side">
+    <div class="card side-card">
+      <div class="side-head">
+        <h2>Your tickets</h2>
+        <span class="count" id="ticket-count">{{ tickets|length }}</span>
+      </div>
+      <ul id="ticket-list" class="ticket-list">
+        {% for ticket in tickets %}
+        <li>
+          <span class="ticket-id">{{ ticket.id }}</span>
+          <span class="ticket-title">{{ ticket.title }}</span>
+          <span class="badge badge-{{ ticket.status }}">{{ ticket.status|label }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      <p id="ticket-empty" class="muted small" {% if tickets %}hidden{% endif %}>No tickets yet. Tell Ava what is going on and one will appear here.</p>
+    </div>
+    <div class="card side-note">
+      <h2>Need a person?</h2>
+      <p class="muted small">Say "I want to talk to a human" and Ava hands the full context to a specialist. No repeating yourself.</p>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/chat.js" defer></script>{% endblock %}
