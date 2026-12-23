@@ -65,14 +65,16 @@ The notebook lives at `colab/TASK-1_Support_Agent.ipynb`.
 
 ## Architecture
 
-```
-browser chat (SSE)  ->  FastAPI /api/chat  ->  agent loop (OpenAI SDK, OpenRouter)
-                                                    |  stream deltas
-                                                    |  tool calls
-                                                    v
-                                              tools.py  ->  SQLite
-                                                    |
-dashboard /admin  <---------------------------------+
+```mermaid
+flowchart TD
+    chat["Browser chat"] -->|message| api["FastAPI<br/>/api/chat"]
+    api --> rules{"Escalation rule<br/>matches?"}
+    rules -->|yes| db[("SQLite<br/>orders, tickets, policies")]
+    rules -->|no| agent["Agent loop<br/>up to six steps"]
+    agent -->|tool calls| tools["tools.py<br/>checks who owns what"]
+    tools --> db
+    agent -->|streamed answer| chat
+    db --> desk["Agent desk<br/>/admin"]
 ```
 
 One process, one database, one model.
