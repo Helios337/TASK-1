@@ -7,16 +7,27 @@
   <div>
     <p class="eyebrow">{{ ticket.id }}</p>
     <h1>{{ ticket.title }}</h1>
-    <div class="badge-row">
+    <div class="badge-row" id="badges">
       <span class="badge badge-{{ ticket.status }}">{{ ticket.status|label }}</span>
       <span class="prio prio-{{ ticket.priority }}">{{ ticket.priority|label }} priority</span>
       <span class="pill">{{ ticket.category|label }}</span>
+      {% if ticket.handled_by %}<span class="pill">With {{ ticket.handled_by }}</span>{% endif %}
     </div>
   </div>
-  <div class="ticket-meta">
-    <p><span class="meta-label">Customer</span><br>{{ ticket.customer_name or 'Unknown' }}<br><span class="muted small">{{ ticket.customer_email }}</span></p>
-    <p><span class="meta-label">Opened</span><br>{{ ticket.created_at|dt }}</p>
-    <p><span class="meta-label">Updated</span><br>{{ ticket.updated_at|dt }}</p>
+  <div class="ticket-side">
+    <div class="ticket-meta">
+      <p><span class="meta-label">Customer</span><br>{{ ticket.customer_name or 'Unknown' }}<br><span class="muted small">{{ ticket.customer_email }}</span></p>
+      <p><span class="meta-label">Opened</span><br>{{ ticket.created_at|dt }}</p>
+      <p id="updated"><span class="meta-label">Updated</span><br>{{ ticket.updated_at|dt }}</p>
+    </div>
+    <form class="status-form" method="post" action="/admin/tickets/{{ ticket.id }}/status">
+      <select name="status" id="status" aria-label="Status">
+        {% for status in statuses %}
+        <option value="{{ status }}" {% if status == ticket.status %}selected{% endif %}>{{ status|label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn">Change status</button>
+    </form>
   </div>
 </div>
 
@@ -34,7 +45,7 @@
     <p class="body-text">{{ ticket.description }}</p>
 
     <h2 class="section-gap">Ticket history</h2>
-    <ol class="timeline">
+    <ol class="timeline" id="history">
       {% for event in events %}
       <li>
         <span class="event-kind">{{ event.kind|label }}</span>
@@ -49,19 +60,59 @@
 
   <section class="card detail-card">
     <h2>Conversation</h2>
-    {% if messages %}
-    <div class="transcript">
+    <div class="transcript" id="transcript">
       {% for message in messages %}
       <div class="t-row t-{{ message.role }}">
-        <span class="t-who">{{ 'Customer' if message.role == 'user' else 'Ava' }}</span>
+        <span class="t-who">{{ {'user': 'Customer', 'specialist': 'Specialist'}.get(message.role, 'Ava') }}</span>
         <p>{{ message.content }}</p>
         <span class="t-time">{{ message.created_at|dt }}</span>
+        {% if message.rating %}
+        <span class="t-time t-rating">{{ 'Rated helpful' if message.rating > 0 else 'Rated not helpful' }}</span>
+        {% endif %}
       </div>
+      {% else %}
+      <p class="muted small">No messages from this customer yet.</p>
       {% endfor %}
     </div>
-    {% else %}
-    <p class="muted small">No messages recorded for this customer.</p>
-    {% endif %}
+
+    <form class="reply" method="post" action="/admin/tickets/{{ ticket.id }}/reply">
+      <label class="field">
+        <span>Reply to {{ ticket.customer_name or ticket.customer_email }}</span>
+        <textarea name="message" rows="3" maxlength="4000" required placeholder="Appears in the customer's chat right away"></textarea>
+      </label>
+      <p class="muted small">After your reply, Ava stays silent and the customer's messages come to you, until the ticket is resolved or closed.</p>
+      <div class="reply-actions">
+        <button type="submit" class="btn btn-primary">Send reply</button>
+        <button type="submit" class="btn" name="resolve" value="true">Send and resolve</button>
+      </div>
+    </form>
   </section>
 </div>
+{% endblock %}
+{% block scripts %}
+<script>
+  // Keep the page current without touching a half-written reply.
+  const transcript = document.getElementById('transcript');
+  const status = document.getElementById('status');
+  let lastStatus = status.value;
+  transcript.scrollTop = transcript.scrollHeight;
+  setInterval(async () => {
+    if (document.hidden) return;
+    try {
+      const response = await fetch(window.location.pathname);
+      if (!response.ok) return;
+      const fresh = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const atEnd = transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight < 40;
+      for (const id of ['badges', 'updated', 'history', 'transcript']) {
+        const shown = document.getElementById(id);
+        const next = fresh.getElementById(id);
+        if (next && next.innerHTML !== shown.innerHTML) shown.innerHTML = next.innerHTML;
+      }
+      if (atEnd) transcript.scrollTop = transcript.scrollHeight;
+      const nextStatus = fresh.getElementById('status').value;
+      if (status.value === lastStatus) status.value = nextStatus;
+      lastStatus = nextStatus;
+    } catch (error) { /* keep the last good page */ }
+  }, 5000);
+</script>
 {% endblock %}

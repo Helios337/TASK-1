@@ -10,11 +10,17 @@
   const ticketList = document.getElementById('ticket-list');
   const ticketCount = document.getElementById('ticket-count');
   const ticketEmpty = document.getElementById('ticket-empty');
+  const agentAvatar = document.getElementById('agent-avatar');
+  const agentName = document.getElementById('agent-name');
+  const agentStatus = document.getElementById('agent-status');
 
   let busy = false;
   let current = null;
   let turnText = '';
   let voiceOut = localStorage.getItem('ava-voice') === 'on';
+  let held = log.dataset.held === 'yes';
+  let lastId = Number(log.dataset.lastId);
+  let checking = false;
 
   const scroll = () => { log.scrollTop = log.scrollHeight; };
 
@@ -44,6 +50,45 @@
     wrap.appendChild(bubble);
     log.appendChild(wrap);
     scroll();
+  }
+
+  function specialistBubble(text) {
+    const { wrap, bubble } = agentBubble(false);
+    wrap.classList.add('specialist');
+    const from = document.createElement('span');
+    from.className = 'msg-from';
+    from.textContent = 'Lumen specialist';
+    wrap.prepend(from);
+    bubble.textContent = text;
+    scroll();
+  }
+
+  // While a specialist holds the chat, the header says who the customer is talking to.
+  function setHeld(value) {
+    held = value;
+    agentAvatar.textContent = held ? 'L' : 'A';
+    agentName.textContent = held ? 'Lumen specialist' : 'Ava';
+    agentStatus.textContent = held ? 'You are talking to a person' : 'Lumen support, replies instantly';
+  }
+
+  // Look for replies that a specialist has sent from the desk.
+  async function checkReplies() {
+    if (busy || checking || document.hidden) return;
+    checking = true;
+    try {
+      const response = await fetch('/api/messages?after=' + lastId);
+      if (!response.ok) return;
+      const data = await response.json();
+      for (const message of data.messages) {
+        specialistBubble(message.content);
+        lastId = message.id;
+      }
+      if (data.messages.length) speak(data.messages.map((message) => message.content).join(' '));
+      if (data.messages.length || data.specialist !== held) refreshTickets();
+      setHeld(data.specialist);
+    } catch (error) { /* try again next time */ } finally {
+      checking = false;
+    }
   }
 
   function chip(event) {
@@ -288,6 +333,9 @@
       if (!voiceOut && window.speechSynthesis) window.speechSynthesis.cancel();
     });
   }
+
+  setInterval(checkReplies, 4000);
+  document.addEventListener('visibilitychange', checkReplies);
 
   scroll();
   input.focus();

@@ -4,20 +4,26 @@
 <div class="chat-layout">
   <section class="card chat-card">
     <div class="chat-head">
-      <div class="avatar" aria-hidden="true">A</div>
+      <div class="avatar" id="agent-avatar" aria-hidden="true">{{ 'L' if held else 'A' }}</div>
       <div class="chat-id">
-        <h1>Ava</h1>
-        <p><span class="live-dot"></span> Lumen support, replies instantly</p>
+        <h1 id="agent-name">{{ 'Lumen specialist' if held else 'Ava' }}</h1>
+        <p><span class="live-dot"></span> <span id="agent-status">{{ 'You are talking to a person' if held else 'Lumen support, replies instantly' }}</span></p>
       </div>
       <button type="button" id="voice-toggle" class="icon-btn" title="Read replies aloud" aria-pressed="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18 6a8.5 8.5 0 0 1 0 12"/></svg>
       </button>
     </div>
 
-    <div id="log" class="log" aria-live="polite">
+    <div id="log" class="log" aria-live="polite" data-held="{{ 'yes' if held else 'no' }}" data-last-id="{{ messages[-1].id if messages else 0 }}">
       <div class="msg agent">
         <div class="bubble">Hi {{ customer.name or 'there' }}, I'm Ava. I can track orders, sort out returns and refunds, and get a ticket moving. What do you need today?</div>
       </div>
+      {% for message in messages %}
+      <div class="msg {{ {'user': 'user', 'specialist': 'agent specialist'}.get(message.role, 'agent') }}">
+        {% if message.role == 'specialist' %}<span class="msg-from">Lumen specialist</span>{% endif %}
+        <div class="bubble">{{ message.content }}</div>
+      </div>
+      {% endfor %}
     </div>
 
     <form id="chat-form" class="composer" autocomplete="off">

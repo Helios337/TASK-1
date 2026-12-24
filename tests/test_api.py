@@ -1,17 +1,11 @@
 import pytest
-from fastapi.testclient import TestClient
 
-from app import config, db
+from app import db
 
 
 @pytest.fixture()
-def client(tmp_path, monkeypatch):
-    monkeypatch.setattr(config, "DB_PATH", tmp_path / "api.db")
-    monkeypatch.setattr(config, "OPENROUTER_API_KEY", "sk-or-v1-" + "a" * 64)
-    from app.main import app
-
-    with TestClient(app) as test_client:
-        yield test_client
+def client(chat_client):
+    return chat_client
 
 
 def login(client):

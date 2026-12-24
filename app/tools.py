@@ -44,7 +44,8 @@ TOOL_SCHEMAS = [
                 "required": ["title", "description", "category", "priority"],
             },
         },
-    },    {
+    },
+    {
         "type": "function",
         "function": {
             "name": "get_ticket",
@@ -65,7 +66,6 @@ TOOL_SCHEMAS = [
                 "type": "object",
                 "properties": {"status": {"type": "string", "enum": STATUSES}},
             },
-            "required": [],
         },
     },
     {
@@ -107,7 +107,6 @@ TOOL_SCHEMAS = [
                 "type": "object",
                 "properties": {"order_id": {"type": "string"}},
             },
-            "required": [],
         },
     },
     {
@@ -121,6 +120,7 @@ TOOL_SCHEMAS = [
                     "ticket_id": {"type": "string"},
                     "reason": {"type": "string"},
                     "summary": {"type": "string", "description": "What happened, what was tried, what the human must do."},
+                    "priority": {"type": "string", "enum": ["high", "urgent"], "description": "Urgent only for fraud, account takeover or a legal threat."},
                 },
                 "required": ["ticket_id", "reason", "summary"],
             },
@@ -236,8 +236,8 @@ def update_ticket(
             f"UPDATE tickets SET {assignments}, updated_at = ? WHERE id = ?",
             (*changes.values(), now(), row["id"]),
         )
-        detail = ", ".join(f"{key} {value}" for key, value in changes.items())
-        add_event(conn, row["id"], "updated", detail)
+        detail = ", ".join(f"{key}: {value.replace('_', ' ')}" for key, value in changes.items())
+        add_event(conn, row["id"], "updated", f"{detail.capitalize()}.")
 
     if note:
         add_event(conn, row["id"], "note", _clean(note, 2000))
@@ -312,26 +312,32 @@ def escalate(
     ticket_id: str,
     reason: str,
     summary: str,
+    priority: str = "high",
 ) -> dict:
     row = _ticket_row(conn, customer_id, ticket_id)
     if not row:
         return {"error": f"No ticket {ticket_id} found for this customer."}
 
-    if row["status"] == "escalated":
-        add_event(conn, row["id"], "note", f"Customer followed up on the open escalation. Reason: {_clean(reason, 200)}")
-        return {"ticket": ticket_payload(conn, row), "already_escalated": True}
-
-    priority = row["priority"]
-    if priority in ("low", "normal"):
-        priority = "high"
-    ticket_summary = _clean(summary, 4000) or _clean(reason, 200)
+    # A new escalation can raise the priority of a ticket, never lower it.
+    wanted = priority if priority in PRIORITIES else "high"
+    priority = max(row["priority"], wanted, "high", key=PRIORITIES.index)
     stamp = now()
+
+    if row["status"] == "escalated":
+        conn.execute(
+            "UPDATE tickets SET priority = ?, updated_at = ? WHERE id = ?", (priority, stamp, row["id"])
+        )
+        add_event(conn, row["id"], "note", f"Customer followed up on the open escalation. Reason: {_clean(reason, 200)}")
+        refreshed = conn.execute("SELECT * FROM tickets WHERE id = ?", (row["id"],)).fetchone()
+        return {"ticket": ticket_payload(conn, refreshed), "already_escalated": True}
+
+    ticket_summary = _clean(summary, 4000) or _clean(reason, 200)
     conn.execute(
         "UPDATE tickets SET status = 'escalated', priority = ?, handoff_summary = ?,"
         " escalated_at = ?, updated_at = ? WHERE id = ?",
         (priority, ticket_summary, stamp, stamp, row["id"]),
     )
-    add_event(conn, row["id"], "escalated", f"{_clean(reason, 300)} Handoff summary written.")
+    add_event(conn, row["id"], "escalated", f"{_clean(reason, 300).rstrip('.')}. Handoff summary written.")
     refreshed = conn.execute("SELECT * FROM tickets WHERE id = ?", (row["id"],)).fetchone()
     return {
         "ticket": ticket_payload(conn, refreshed),
@@ -346,15 +352,16 @@ def ensure_ticket_for_handoff(
     text: str,
     category: str,
     priority: str,
+    reuse: bool = True,
 ) -> dict:
+    """The ticket to hand over: an active one on the same subject, else the latest active one, else a new one."""
     row = conn.execute(
         "SELECT * FROM tickets WHERE customer_id = ? AND status IN (?, ?, ?, ?)"
-        " ORDER BY updated_at DESC LIMIT 1",
-        (customer_id, *ACTIVE_STATUSES),
+        " ORDER BY (category = ?) DESC, updated_at DESC LIMIT 1",
+        (customer_id, *ACTIVE_STATUSES, category),
     ).fetchone()
-    if row:
-        refreshed = conn.execute("SELECT * FROM tickets WHERE id = ?", (row["id"],)).fetchone()
-        return ticket_payload(conn, refreshed)
+    if row and reuse:
+        return ticket_payload(conn, row)
     created = create_ticket(
         conn,
         customer_id,
