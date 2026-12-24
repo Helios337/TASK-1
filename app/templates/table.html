@@ -20,7 +20,10 @@
       <td class="cell-email">{{ row.customer_email }}</td>
       <td>{{ row.category|label }}</td>
       <td><span class="prio prio-{{ row.priority }}">{{ row.priority|label }}</span></td>
-      <td><span class="badge badge-{{ row.status }}">{{ row.status|label }}</span></td>
+      <td>
+        <span class="badge badge-{{ row.status }}">{{ row.status|label }}</span>
+        {% if row.handled_by %}<span class="cell-with">with {{ row.handled_by }}</span>{% endif %}
+      </td>
       <td class="cell-time">{{ row.updated_at|dt }}</td>
     </tr>
     {% endfor %}

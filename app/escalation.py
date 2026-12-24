@@ -8,6 +8,7 @@ escalate tool on its own.
 import re
 
 REFUND_ESCALATION_THRESHOLD_CENTS = 15000
+OUT_OF_SCOPE_REASON = "Out-of-scope request"
 
 HUMAN = [
     r"\bhuman\b",
@@ -131,7 +132,7 @@ def check(text: str) -> dict | None:
 
     if _match(OUT_OF_SCOPE, lowered):
         return {
-            "reason": "Out-of-scope request",
+            "reason": OUT_OF_SCOPE_REASON,
             "detail": "Customer asked for something outside customer support.",
             "priority": "normal",
             "category": "other",
@@ -169,10 +170,11 @@ def _guess_category(text: str) -> str:
 
 def build_summary(messages: list[dict], reason: str, detail: str) -> str:
     """Build the handoff summary from recent turns. No model call, no latency."""
-    recent = [m for m in messages if m["role"] in ("user", "assistant")][-6:]
+    names = {"user": "Customer", "assistant": "Agent", "specialist": "Specialist"}
+    recent = [m for m in messages if m["role"] in names][-6:]
     lines = [f"Escalation reason: {reason}. {detail}", "", "Recent conversation:"]
     for message in recent:
-        who = "Customer" if message["role"] == "user" else "Agent"
+        who = names[message["role"]]
         text = message["content"].strip().replace("\n", " ")
         if len(text) > 220:
             text = text[:217] + "..."

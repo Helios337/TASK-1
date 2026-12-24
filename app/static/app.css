@@ -170,7 +170,8 @@ p { margin: 0; }
 
 .field { display: grid; gap: 6px; font-size: 14px; font-weight: 500; }
 .field em { font-style: normal; font-weight: 400; color: var(--muted); }
-.field input {
+.field input,
+.field textarea {
   width: 100%;
   padding: 11px 13px;
   border: 1px solid var(--line-strong);
@@ -179,7 +180,8 @@ p { margin: 0; }
   font: inherit;
   color: var(--ink);
 }
-.field input:focus {
+.field input:focus,
+.field textarea:focus {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
   border-color: var(--accent);
@@ -323,6 +325,8 @@ p { margin: 0; }
   border: 1px solid var(--line);
   border-bottom-left-radius: 5px;
 }
+.msg.specialist .bubble { background: var(--blue-soft); border-color: #cfdded; }
+.msg-from { margin: 0 0 4px 2px; font-size: 12px; font-weight: 500; color: var(--blue); }
 
 .msg.user .bubble {
   background: var(--accent);
@@ -535,7 +539,8 @@ p { margin: 0; }
   background: var(--surface);
   font: inherit;
 }
-.filters select {
+.filters select,
+.status-form select {
   padding: 9px 12px;
   border: 1px solid var(--line-strong);
   border-radius: 9px;
@@ -572,6 +577,7 @@ p { margin: 0; }
 .cell-title { display: block; color: var(--ink); font-size: 13.5px; margin-top: 2px; }
 .cell-email { color: var(--muted); font-size: 13px; }
 .cell-time { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.cell-with { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; }
 
 .empty { padding: 32px; text-align: center; color: var(--muted); }
 
@@ -621,7 +627,7 @@ p { margin: 0; }
 .body-text { margin-top: 8px; }
 
 .timeline { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 14px; }
-.timeline li { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; }
+.timeline li { display: grid; grid-template-columns: 76px 1fr; gap: 10px; align-items: start; }
 .timeline p { font-size: 13.5px; }
 .timeline .muted { margin-top: 2px; }
 
@@ -644,6 +650,14 @@ p { margin: 0; }
 .t-who { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
 .t-row p { font-size: 13.5px; margin: 3px 0 4px; white-space: pre-wrap; }
 .t-time { font-size: 11px; color: var(--muted); }
+.t-specialist { background: var(--blue-soft); border-color: #cfdded; }
+.t-rating { margin-left: 8px; }
+.ticket-side { display: grid; gap: 14px; justify-items: end; }
+.status-form { display: flex; gap: 8px; font-size: 14px; }
+.status-form .btn { padding: 8px 14px; }
+.reply { display: grid; gap: 10px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+.field textarea { resize: vertical; line-height: 1.45; font-weight: 400; }
+.reply-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 
 /* ---------------------------------------------------------------- responsive */
 
@@ -652,6 +666,7 @@ p { margin: 0; }
   .chat-layout { grid-template-columns: 1fr; }
   .chat-card { height: calc(100vh - 140px); }
   .detail-grid { grid-template-columns: 1fr; }
+  .ticket-side { justify-items: start; }
   .topbar { padding: 0 18px; }
   .brand-sub { display: none; }
   .who { display: none; }

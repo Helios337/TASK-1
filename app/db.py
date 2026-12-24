@@ -29,7 +29,8 @@ CREATE TABLE IF NOT EXISTS tickets (
     handoff_summary TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
-    escalated_at TEXT
+    escalated_at TEXT,
+    handled_by TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_tickets_customer ON tickets(customer_id, status);
 
@@ -107,6 +108,9 @@ def db():
 def init_db() -> None:
     with db() as conn:
         conn.executescript(SCHEMA)
+        columns = {row["name"] for row in conn.execute("PRAGMA table_info(tickets)")}
+        if "handled_by" not in columns:  # a database from before the desk could answer
+            conn.execute("ALTER TABLE tickets ADD COLUMN handled_by TEXT")
         if conn.execute("SELECT count(*) FROM policies").fetchone()[0] == 0:
             seed(conn)
 
@@ -245,7 +249,7 @@ def seed(conn: sqlite3.Connection) -> None:
 
     demo = create_customer(conn, "demo@lumen.shop", "Demo Customer")
 
-    ticket = conn.execute(
+    conn.execute(
         "INSERT INTO tickets (id, customer_id, title, description, category, priority, status,"
         " created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (

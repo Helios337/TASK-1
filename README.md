@@ -2,6 +2,7 @@
 
 An end to end support agent for a fictional outdoor store, Lumen Outfitters.
 A customer chats with Ava, who answers from a real policy handbook, opens and maintains tickets, and hands over to a human with a written summary when it should.
+The human then answers from the agent desk, in the same chat, while Ava stays silent.
 
 ## Screenshots
 
@@ -9,7 +10,9 @@ A customer chats with Ava, who answers from a real policy handbook, opens and ma
 | --- | --- |
 | ![Chat with Ava](docs/chat.png) | ![Support queue](docs/admin.png) |
 
-![Escalated ticket with a handoff summary](docs/ticket.png)
+| The customer talks to a person | The same ticket on the desk |
+| --- | --- |
+| ![A specialist answers in the chat](docs/handoff.png) | ![Escalated ticket with a handoff summary and a reply box](docs/ticket.png) |
 
 ![Chat with Ava on a phone](docs/chat-mobile.png)
 
@@ -21,10 +24,11 @@ A customer chats with Ava, who answers from a real policy handbook, opens and ma
 | Create tickets | `create_ticket`, with duplicate protection and a generated `TKT-100x` ID |
 | Maintain tickets | `get_ticket`, `list_tickets`, `update_ticket` for status, priority, category and notes |
 | Human handoff | Deterministic pre-check in `app/escalation.py` plus the `escalate` tool, both writing a handoff summary |
+| Human answers | `app/desk.py`: a specialist replies from the desk, takes the chat over from Ava and hands it back when the ticket is resolved |
 | Stays on topic | `search_policy` over a seeded handbook, with a prompt rule to say "I cannot confirm that" and escalate when policy is missing |
 | Dashboard | `/admin` queue with escalation highlighting and a ticket detail view including the transcript |
 | Voice bonus | Browser speech recognition for input and `speechSynthesis` for output |
-| Self improvement bonus | Helpful / not helpful feedback stored per message in `feedback` |
+| Self improvement bonus | Helpful / not helpful feedback stored per message in `feedback` and shown in the transcript on the desk |
 
 ## Quick start
 
@@ -61,20 +65,26 @@ The notebook lives at `colab/TASK-1_Support_Agent.ipynb`.
 4. Ask "What is your return policy for boots?" and Ava answers from the handbook only.
 5. Ask something out of scope like "Can you sponsor my hiking club?" and Ava declines without inventing a policy.
 6. Say "I want to talk to a human" and the pre-check escalates immediately, writes the summary, and Ava replies with the ticket ID.
-7. Open `/admin`, filter to Escalated, and read the handoff summary and transcript.
+7. Open `/admin` in a second window, filter to Escalated, and read the handoff summary and transcript.
+8. Write a reply on the ticket page. It appears in the customer's chat within a few seconds, and the header there changes from Ava to "Lumen specialist".
+9. Answer as the customer. The message goes to the desk, not to the model, and the ticket moves back to the top of the queue.
+10. Press "Send and resolve". Ava takes the chat over again and knows what the specialist said.
 
 ## Architecture
 
 ```mermaid
 flowchart TD
     chat["Browser chat"] -->|message| api["FastAPI<br/>/api/chat"]
-    api --> rules{"Escalation rule<br/>matches?"}
+    api --> held{"Specialist holds<br/>the chat?"}
+    held -->|yes| db
+    held -->|no| rules{"Escalation rule<br/>matches?"}
     rules -->|yes| db[("SQLite<br/>orders, tickets, policies")]
     rules -->|no| agent["Agent loop<br/>up to six steps"]
     agent -->|tool calls| tools["tools.py<br/>checks who owns what"]
     tools --> db
     agent -->|streamed answer| chat
-    db --> desk["Agent desk<br/>/admin"]
+    db <--> desk["Agent desk<br/>/admin"]
+    desk -->|reply| chat
 ```
 
 One process, one database, one model.
@@ -91,7 +101,7 @@ Tools validate ownership and enum values, so a confused model cannot read anothe
 | `get_ticket` | One ticket with its event history |
 | `list_tickets` | All tickets, optional status filter |
 | `update_ticket` | Status, priority, category and appended notes |
-| `escalate` | Sets status to escalated, records priority and the handoff summary |
+| `escalate` | Sets status to escalated, records the handoff summary and raises the priority, never lowers it |
 
 ### Escalation rules
 
@@ -109,6 +119,20 @@ These run before the model, so behaviour is deterministic and unit tested.
 
 The model can also call `escalate` for anything outside policy, or after two failed attempts.
 Escalation is idempotent: a second escalation appends a note instead of overwriting the original summary.
+The pre-check hands over the customer's active ticket on the same subject, or else the latest active one.
+A request outside support always gets a ticket of its own.
+It also works while the model is down or not configured: the customer gets a fixed answer with the ticket ID.
+
+### Specialist handover
+
+| Step | What happens |
+| --- | --- |
+| A specialist replies on the ticket page | The reply is shown in the customer's chat, the ticket is marked with the specialist's name and waits for the customer |
+| The customer writes back | The message goes to the desk without a model call, and the ticket is escalated again |
+| The ticket is resolved or closed | Ava answers again, with the specialist's messages in her history |
+
+The chat asks for new replies every four seconds, and the ticket page refreshes itself every five without touching a half-written reply.
+The desk accepts changes only from its own pages, because a browser sends the saved desk password along with any request.
 
 ### Policy grounding
 
@@ -125,11 +149,12 @@ TASK-1/
     agent.py         streaming tool loop and system prompt
     tools.py         tool schemas, implementations, ownership checks
     escalation.py    deterministic rules and handoff summary
+    desk.py          a specialist takes the chat over and hands it back
     db.py            schema, connection helpers, seed data
     security.py      signed session cookie
     templates/       Jinja pages for login, chat, admin, ticket
     static/          CSS and chat client (SSE, voice, feedback)
-  tests/             32 tests: tools, rules, agent loop, API
+  tests/             47 tests: tools, rules, agent loop, API, specialist handover
   colab/             one click Colab notebook with a Cloudflare quick tunnel
 ```
 
@@ -139,7 +164,7 @@ TASK-1/
 .venv/bin/python -m pytest -q
 ```
 
-The suite covers ticket ownership, duplicate handling, escalation rules and idempotency, policy search, order scoping, the streaming tool loop with a fake model, the SSE endpoint, admin auth and feedback.
+The suite covers ticket ownership, duplicate handling, escalation rules and idempotency, policy search, order scoping, the streaming tool loop with a fake model, the SSE endpoint, admin auth, feedback and the handover to a specialist and back.
 No API key is needed to run it.
 
 ## Configuration
@@ -157,7 +182,8 @@ No API key is needed to run it.
 
 - Identity is an email address typed at chat start, with no password. It anchors returning customers for the demo but is not authentication.
 - SQLite and a single uvicorn worker. Move to Postgres before running more than one worker.
-- The deterministic pre-check reuses the most recent active ticket rather than matching on category. That is the right call for a live case, but a customer with several open tickets could see the wrong one escalated.
+- The deterministic pre-check matches a ticket by category, and falls back to the most recent active one. A customer with two open tickets on the same subject could see the wrong one escalated.
+- There is one desk login. Every specialist signs in with the same name, and that name is what the ticket history shows.
 - Default admin password and secret must be changed before any deployment.
 - Voice input needs Chrome, Edge or recent Safari, and HTTPS outside localhost.
-- Feedback is stored but nothing retrains from it. That is the honest version of "self improvement" for this scope.
+- Feedback is stored and shown on the desk, but nothing retrains from it. That is the honest version of "self improvement" for this scope.
